@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="icon" href="./butterfly.png"/>
+        <title>Butterfly Fly Game</title>
+        <style>
+            body {
+                margin: 0;
+                overflow: hidden;
+                background: linear-gradient(to bottom, #87ceeb, #fff);
+                font-family: sans-serif;
+                text-align: center;
+            }
+
+            canvas {
+                background: linear-gradient(to top, #b3e5fc, #ffffff);
+                display: block;
+                margin: auto;
+                border: 2px solid #66bb6a;
+            }
+
+            #restartBtn {
+                display: none;
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: #ff8a65;
+                border: none;
+                color: white;
+                padding: 12px 25px;
+                font-size: 20px;
+                cursor: pointer;
+                border-radius: 8px;
+            }
+
+            #restartBtn:hover {
+                background: #ff7043;
+            }
+        </style>
+    </head>
+<body>
+    <canvas id="gameCanvas" width="600" height="800"></canvas>
+    <button id="restartBtn">Restart</button>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const butterflyImg = new Image();
+        butterflyImg.src = "https://cdn-icons-png.flaticon.com/256/6376/6376111.png"; // butterfly icon
+
+        let butterfly = { x: 80, y: 200, width: 40, height: 40, velocity: 0, gravity: 0.1, lift: -4 };
+        let pipes = [];
+        let frame = 0;
+        let gameOver = false;
+
+        const restartBtn = document.getElementById("restartBtn");
+
+        function drawButterfly() {
+        ctx.drawImage(butterflyImg, butterfly.x, butterfly.y, butterfly.width, butterfly.height);
+        }
+
+        function drawPipes() {
+        ctx.fillStyle = "#66bb6a";
+        pipes.forEach(pipe => {
+            ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+            ctx.fillRect(pipe.x, pipe.top + pipe.gap, pipe.width, canvas.height - pipe.top - pipe.gap);
+        });
+        }
+
+        function updatePipes() {
+        if (frame % 100 === 0) {
+            let top = Math.random() * 200 + 50;
+            pipes.push({ x: canvas.width, width: 20, top, gap: 140 });
+        }
+
+        pipes.forEach(pipe => pipe.x -= 2);
+        pipes = pipes.filter(pipe => pipe.x + pipe.width > 0);
+        }
+
+        function detectCollision() {
+        for (let pipe of pipes) {
+            if (
+            butterfly.x < pipe.x + pipe.width &&
+            butterfly.x + butterfly.width > pipe.x &&
+            (butterfly.y < pipe.top || butterfly.y + butterfly.height > pipe.top + pipe.gap)
+            ) {
+            return true;
+            }
+        }
+        return butterfly.y + butterfly.height > canvas.height;
+        }
+
+        function update() {
+        if (gameOver) return;
+        frame++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        butterfly.velocity += butterfly.gravity;
+        butterfly.y += butterfly.velocity;
+
+        updatePipes();
+        drawPipes();
+        drawButterfly();
+
+        if (detectCollision()) {
+            endGame();
+        }
+
+        requestAnimationFrame(update);
+        }
+
+        function fly() {
+        if (!gameOver) butterfly.velocity = butterfly.lift;
+        }
+
+        function endGame() {
+        gameOver = true;
+        restartBtn.style.display = "block";
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "white";
+        ctx.font = "32px Arial";
+        ctx.fillText("Game Over!", 120, 300);
+        }
+
+        function restartGame() {
+        butterfly.y = 200;
+        butterfly.velocity = 0;
+        pipes = [];
+        frame = 0;
+        gameOver = false;
+        restartBtn.style.display = "none";
+        update();
+        }
+
+        canvas.addEventListener("click", fly);
+        document.addEventListener("touchstart", fly);
+        restartBtn.addEventListener("click", restartGame);
+
+        butterflyImg.onload = update;
+    </script>
+</body>
+</html>
+
+
